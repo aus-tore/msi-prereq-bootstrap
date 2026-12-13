@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="{{PRODUCT_NAME}}"
+           Language="1033"
+           Version="{{PRODUCT_VERSION}}"
+           Manufacturer="{{MANUFACTURER}}"
+           UpgradeCode="{{UPGRADE_CODE}}">
+    <Package Description="{{PACKAGE_DESCRIPTION}}"
+             Comments="MSI prerequisite bootstrap; dependencies run after the MSI transaction."
+             InstallerVersion="500"
+             Compressed="yes"
+             Platform="x86"
+             InstallScope="{{INSTALL_SCOPE}}"
+             InstallPrivileges="{{INSTALL_PRIVILEGES}}" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of this bootstrap is already installed." />
+    <Media Id="1" Cabinet="bootstrap.cab" EmbedCab="yes" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="{{ROOT_DIRECTORY_ID}}">
+        <Directory Id="INSTALLFOLDER" Name="{{INSTALL_FOLDER_NAME}}">
+          <Directory Id="CoDlDirectory" Name="co-dl">
+            <Directory Id="CoDlScriptsDirectory" Name="scripts" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="CoordinatorComponent" Guid="{{GUID_COORDINATOR}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="Coordinator" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoordinatorFile" Source="{{STAGING_DIR}}\Start-PrereqBootstrap.ps1" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      </Component>
+      <Component Id="LauncherComponent" Guid="{{GUID_LAUNCHER}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="Launcher" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="LauncherFile" Source="{{STAGING_DIR}}\Launch.cmd" />
+      </Component>
+      <Component Id="PlanComponent" Guid="{{GUID_PLAN}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="Plan" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="PlanFile" Source="{{STAGING_DIR}}\prerequisites.plan.json" />
+      </Component>
+      <Component Id="PayloadComponent" Guid="{{GUID_PAYLOAD}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="Payload" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="PayloadFile" Name="{{PAYLOAD_FILE_NAME}}" Source="{{STAGING_DIR}}\payload\{{PAYLOAD_FILE_NAME}}" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="CoDlDirectory">
+      <Component Id="CoDlLicenseComponent" Guid="{{GUID_CODL_LICENSE}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="CoDlLicense" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoDlLicenseFile" Source="{{STAGING_DIR}}\co-dl\LICENSE" />
+        <RemoveFolder Id="RemoveCoDlFolder" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="CoDlScriptsDirectory">
+      <Component Id="CoDlCoreComponent" Guid="{{GUID_CODL_CORE}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="CoDlCore" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoDlCoreFile" Source="{{STAGING_DIR}}\co-dl\scripts\co_dl.py" />
+        <RemoveFolder Id="RemoveCoDlScriptsFolder" On="uninstall" />
+      </Component>
+      <Component Id="CoDlResolveComponent" Guid="{{GUID_CODL_RESOLVE}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="CoDlResolve" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoDlResolveFile" Source="{{STAGING_DIR}}\co-dl\scripts\resolve.py" />
+      </Component>
+      <Component Id="CoDlCheckComponent" Guid="{{GUID_CODL_CHECK}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="CoDlCheck" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoDlCheckFile" Source="{{STAGING_DIR}}\co-dl\scripts\check_env.ps1" />
+      </Component>
+      <Component Id="CoDlSetupComponent" Guid="{{GUID_CODL_SETUP}}">
+        <RegistryValue Root="{{REGISTRY_ROOT}}" Key="{{REGISTRY_KEY}}" Name="CoDlSetup" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="CoDlSetupFile" Source="{{STAGING_DIR}}\co-dl\scripts\setup.ps1" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="BootstrapFeature" Title="Prerequisite Bootstrap" Level="1">
+      <ComponentRef Id="CoordinatorComponent" />
+      <ComponentRef Id="LauncherComponent" />
+      <ComponentRef Id="PlanComponent" />
+      <ComponentRef Id="PayloadComponent" />
+      <ComponentRef Id="CoDlLicenseComponent" />
+      <ComponentRef Id="CoDlCoreComponent" />
+      <ComponentRef Id="CoDlResolveComponent" />
+      <ComponentRef Id="CoDlCheckComponent" />
+      <ComponentRef Id="CoDlSetupComponent" />
+    </Feature>
+
+    <UI>
+      <UIRef Id="WixUI_Minimal" />
+    </UI>
+    <WixVariable Id="WixUILicenseRtf" Value="{{STAGING_DIR}}\Prereqs.rtf" />
+
+    <Property Id="WixShellExecTarget" Value="[#LauncherFile]" />
+    <CustomAction Id="LaunchCoordinator"
+                  BinaryKey="WixCA"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="LaunchCoordinator" After="InstallFinalize">NOT Installed</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>
